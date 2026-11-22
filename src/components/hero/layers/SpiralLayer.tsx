@@ -19,7 +19,7 @@ import {
   type Texture,
 } from "three";
 import { HERO_CONFIG, HERO_DIVE } from "../config";
-import { conveyorClimb, diveFrame, diveState, flightOf, isLeftCard, mosaicSlots, photoMosaicRect, type Rect } from "../dive";
+import { conveyorClimb, diveFrame, diveState, flightOf, isLeftCard, mosaicSlots, type Rect } from "../dive";
 import { noise } from "../glsl";
 import PANELS from "../panels.json";
 import { useTechCards } from "../techs";
@@ -335,13 +335,25 @@ export function SpiralLayer({ scene, panels, shade, imgSize, compAspect, renderO
       const idxR = layout.map((_, i) => i).filter((i) => !left[i]);
       const idxL = layout.map((_, i) => i).filter((i) => left[i]);
       const sR = mosaicSlots(idxR.map((i) => layout[i].aspect), diveState.textRect, sa, HERO_DIVE.mosaicRow);
+      // o da esquerda é o espelho do da direita em volta do feixe: mesma área,
+      // mesmo tamanho de cartão e mesmo alinhamento, só que invertido
+      const [tx0, ty0, tx1, ty1] = diveState.textRect;
+      const bx = diveState.beamX;
       const sL = mosaicSlots(
         idxL.map((i) => layout[i].aspect),
-        photoMosaicRect(diveState.photoRect),
+        [2 * bx - tx1, ty0, 2 * bx - tx0, ty1],
         sa,
         HERO_DIVE.mosaicRow,
         true,
       );
+      // mesma altura de cartão nos dois lados (a menor das duas)
+      const rowH = Math.min(sR[0]?.h ?? Infinity, sL[0]?.h ?? Infinity);
+      if (Number.isFinite(rowH) && (sR[0]?.h !== rowH || sL[0]?.h !== rowH)) {
+        const redo = (idx: number[], rect: Rect, mirror: boolean) =>
+          mosaicSlots(idx.map((i) => layout[i].aspect), rect, sa, rowH, mirror);
+        sR.splice(0, sR.length, ...redo(idxR, diveState.textRect, false));
+        sL.splice(0, sL.length, ...redo(idxL, [2 * bx - tx1, ty0, 2 * bx - tx0, ty1], true));
+      }
       // os dois mosaicos na mesma altura: o da esquerda se alinha ao centro do da direita
       const middle = (ss: { y: number; h: number }[]) =>
         ss.length ? (Math.min(...ss.map((s) => s.y - s.h / 2)) + Math.max(...ss.map((s) => s.y + s.h / 2))) / 2 : 0;

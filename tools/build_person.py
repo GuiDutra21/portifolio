@@ -27,7 +27,7 @@ SRC = ROOT / "tools" / "source" / "mesa_nova.png"
 OUT_DIR = ROOT / "public" / "hero"
 OUT_JSON = ROOT / "src" / "components" / "hero" / "person.json"
 
-SKY_SIZE = (1761, 893)  # public/hero/background-base.png
+SKY_SIZE = (1761, 893)  # public/hero/background-base.webp
 
 # ===== Encaixe na cena (px da arte nova -> px da imagem do céu) =====
 # Mesmo lugar e tamanho da mesa antiga: borda esquerda do tampo e pé da mesa.

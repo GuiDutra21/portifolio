@@ -8,6 +8,11 @@
   animation: navIn 1s var(--ease) 1.3s both;
 }
 
+/* espera a cena do hero aparecer (Hero.tsx marca o <html>) */
+:global(html[data-hero-intro="0"]) .nav {
+  animation-play-state: paused;
+}
+
 .list {
   position: relative;
   display: flex;

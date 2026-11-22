@@ -1,4 +1,4 @@
-import { Suspense, useCallback, useLayoutEffect, useRef, useState, type CSSProperties } from "react";
+import { Suspense, useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from "react";
 import { Canvas } from "@react-three/fiber";
 import { useInView, useMotionValueEvent, useScroll } from "motion/react";
 import { About } from "../about/About";
@@ -9,7 +9,7 @@ import { HeroScene } from "./HeroScene";
 import { Sparks } from "./Sparks";
 import styles from "./Hero.module.css";
 
-// Proporção da imagem do céu (public/hero/background-base.png)
+// Proporção da imagem do céu (public/hero/background-base.webp)
 const SKY_ASPECT = 1761 / 893;
 
 // Onde um ponto da imagem do céu cai na tela (frações), com o enquadramento
@@ -34,6 +34,21 @@ export function Hero({ dive }: Props) {
   const previewEl = useRef<HTMLDivElement>(null);
   const monitor = useRef({ x: 0, y: 0, w: 1, h: 1 }); // tela do monitor, em px
   const [ready, setReady] = useState(false);
+
+  // Entrada: a página começa no fundo escuro e a cena 3D aparece com um fade
+  // quando já está desenhada (sem a troca brusca da imagem pela cena). Se ela
+  // demorar (internet lenta, sem WebGL), a imagem estática entra no lugar.
+  const [loaded, setLoaded] = useState(false);
+  const [slow, setSlow] = useState(false);
+  const onSceneReady = useCallback(() => setLoaded(true), []);
+  useEffect(() => {
+    const t = window.setTimeout(() => setSlow(true), 3500);
+    return () => window.clearTimeout(t);
+  }, []);
+  // o menu (fora do hero) também espera: ele lê esta marca no <html>
+  useLayoutEffect(() => {
+    document.documentElement.dataset.heroIntro = loaded || slow ? "1" : "0";
+  }, [loaded, slow]);
 
   // Câmera indo até a tela do monitor: a cena inteira e a tela do monitor
   // crescem JUNTAS (como uma coisa só), a partir do monitor, que vai para o
@@ -118,6 +133,11 @@ export function Hero({ dive }: Props) {
       el.style.setProperty("--line-op", f.lineOpacity.toFixed(4));
       el.style.setProperty("--line-grow", f.lineGrow.toFixed(4));
       el.style.setProperty("--reveal-on", f.splitting ? "1" : "0");
+      // título "Minhas tecnologias": logo acima do mais alto dos dois mosaicos
+      // (as áreas dos mosaicos são calculadas pela espiral, a cada frame)
+      el.style.setProperty("--techs-op", f.techs.toFixed(4));
+      const techsTop = Math.max(0.3, Math.min(diveState.mosaicRect[1], diveState.mosaicRectL[1]));
+      el.style.setProperty("--techs-y", techsTop.toFixed(4));
       // "Sobre" → projetos: o "Sobre" sai, o monitor brilha e tudo dissolve
       el.style.setProperty("--about-out", mf.aboutOut.toFixed(4));
       el.style.setProperty("--screen-on", mf.screenOn.toFixed(4));
@@ -149,6 +169,7 @@ export function Hero({ dive }: Props) {
     }
     const resize = () => {
       diveState.beamX = imageToScreen(HERO_CONFIG.light.source[0], 0).x;
+      stage.current?.style.setProperty("--beam-x", `${(diveState.beamX * 100).toFixed(2)}%`);
       const mon = imageToScreen(...HERO_MONITOR.focus);
       stage.current?.style.setProperty("--mon-x", `${(mon.x * 100).toFixed(2)}%`);
       stage.current?.style.setProperty("--mon-y", `${(mon.y * 100).toFixed(2)}%`);
@@ -194,7 +215,13 @@ export function Hero({ dive }: Props) {
       aria-label="Início"
       style={{ "--dive": `${diveScrollLength().toFixed(2)}svh` } as CSSProperties}
     >
-      <div ref={stage} className={styles.stage}>
+      <div
+        ref={stage}
+        className={styles.stage}
+        data-loaded={loaded ? "1" : "0"}
+        data-slow={slow && !loaded ? "1" : "0"}
+        data-intro={loaded || slow ? "1" : "0"}
+      >
         <div ref={scene} className={styles.scene}>
           {/* Imagem estática: aparece enquanto a cena carrega ou sem WebGL */}
           <img className={styles.fallback} src={HERO_ASSETS.sky} alt="" />
@@ -209,7 +236,7 @@ export function Hero({ dive }: Props) {
             aria-hidden="true"
           >
             <Suspense fallback={null}>
-              <HeroScene />
+              <HeroScene onReady={onSceneReady} />
             </Suspense>
           </Canvas>
         </div>
@@ -217,6 +244,11 @@ export function Hero({ dive }: Props) {
         {dive && (
           <>
             <About mode="stage" onMeasure={onMeasure} ready={dive && ready} />
+            {/* título sobre os cartões pousados, antes de virarem o "Sobre" */}
+            <div className={styles.techs}>
+              <h2 className={styles.techsTitle}>{HERO_TEXT.techsTitle}</h2>
+              <span className={styles.techsMark} aria-hidden="true" />
+            </div>
             {/* linhas de transformação: nascem no lugar do feixe e se separam */}
             <div className={`${styles.line} ${styles.lineL}`} aria-hidden="true" />
             <div className={`${styles.line} ${styles.lineR}`} aria-hidden="true" />

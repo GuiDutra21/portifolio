@@ -51,7 +51,7 @@
   content: "";
   position: absolute;
   inset: 0;
-  background: url("/hero/background-base.png") center 65% / cover no-repeat;
+  background: url("/hero/background-base.webp") center 65% / cover no-repeat;
   filter: brightness(1.9) saturate(1.15);
   opacity: 0.35;
   mask-image: linear-gradient(to bottom, transparent, #000 18%, #000 78%, transparent);
@@ -201,7 +201,7 @@
   background: rgb(var(--accent-rgb) / 0.08);
 }
 
-.panelBody > .status {
+.panelHead > .status {
   margin: 0 0 0.9rem;
 }
 
@@ -392,8 +392,62 @@
   background: linear-gradient(to bottom, transparent, #0e1220);
 }
 
+/* duas colunas: título + texto à esquerda, tecnologias à direita (centralizadas
+   na altura do texto, separadas por um fio dourado) */
 .panelBody {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(12rem, 17rem);
+  grid-template-areas:
+    "head techs"
+    "main techs";
+  grid-template-rows: auto 1fr;
+  column-gap: clamp(24px, 4vw, 56px);
   padding: 0.5rem clamp(20px, 4vw, 48px) clamp(24px, 4vw, 44px);
+}
+
+.panelHead {
+  grid-area: head;
+}
+
+.panelMain {
+  grid-area: main;
+}
+
+.panelTechs {
+  grid-area: techs;
+  /* no alto, na altura do título: visível assim que o painel abre */
+  align-self: start;
+  padding-top: 0.2rem;
+  padding-left: clamp(20px, 2.5vw, 32px);
+  border-left: 1px solid rgb(var(--accent-rgb) / 0.2);
+}
+
+.panelTechsLabel {
+  margin: 0 0 0.9rem;
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+  letter-spacing: 0.24em;
+  text-transform: uppercase;
+  color: var(--accent);
+}
+
+/* celular / painel estreito: uma coluna, tecnologias logo abaixo do título */
+@media (max-width: 760px) {
+  .panelBody {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas:
+      "head"
+      "techs"
+      "main";
+    grid-template-rows: auto;
+  }
+
+  .panelTechs {
+    align-self: start;
+    margin-bottom: 1.4rem;
+    padding-left: 0;
+    border-left: none;
+  }
 }
 
 .panelTitle {
@@ -412,8 +466,8 @@
   color: var(--text-dim);
 }
 
-.panelBody .chips {
-  margin: 1.4rem 0 1.8rem;
+.panelLinks {
+  margin-top: 1.6rem;
 }
 
 .panelLinks {

@@ -91,21 +91,29 @@ export function ProjectModal({ project, from, getFrom, onClose }: Props) {
         <div className={styles.panelMedia}>
           <img src={project.image} alt={project.imageAlt} />
         </div>
+        {/* Desktop: texto à esquerda e tecnologias numa coluna à direita,
+            centralizada. Celular: as tecnologias logo abaixo do título. */}
         <div ref={body} className={styles.panelBody}>
-          {project.status && <span className={styles.status}>{project.status}</span>}
-          <h3 id="project-title" className={styles.panelTitle}>
-            {project.title}
-          </h3>
+          <div className={styles.panelHead}>
+            {project.status && <span className={styles.status}>{project.status}</span>}
+            <h3 id="project-title" className={styles.panelTitle}>
+              {project.title}
+            </h3>
+          </div>
+          <aside className={styles.panelTechs} aria-label="Tecnologias">
+            <p className={styles.panelTechsLabel}>Tecnologias</p>
+            <div className={styles.chips}>
+              {project.tags.map((t) => (
+                <TechChip key={t} tech={t} />
+              ))}
+            </div>
+          </aside>
+          <div className={styles.panelMain}>
           {project.description.map((p) => (
             <p key={p} className={styles.panelText}>
               {p}
             </p>
           ))}
-          <div className={styles.chips}>
-            {project.tags.map((t) => (
-              <TechChip key={t} tech={t} />
-            ))}
-          </div>
           <div className={styles.panelLinks}>
             {project.links.live && (
               <a className={styles.primary} href={project.links.live} target="_blank" rel="noreferrer">
@@ -117,6 +125,7 @@ export function ProjectModal({ project, from, getFrom, onClose }: Props) {
                 Ver código <span aria-hidden="true">↗</span>
               </a>
             )}
+          </div>
           </div>
         </div>
         <button ref={closeBtn} type="button" className={styles.close} onClick={close} aria-label="Fechar">

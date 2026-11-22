@@ -38,6 +38,29 @@
   object-fit: cover;
 }
 
+/* ---------- Entrada (carregamento) ----------
+   Começa tudo no fundo escuro. Quando a cena 3D já está desenhada
+   (data-loaded), ela aparece com um fade. A imagem estática só aparece se a
+   cena demorar (data-slow). O texto só anima depois que algo apareceu
+   (data-intro), para não entrar sozinho sobre a tela vazia. */
+.canvas,
+.fallback {
+  opacity: 0;
+  transition: opacity 1.4s var(--ease);
+}
+
+.stage[data-loaded="1"] .canvas,
+.stage[data-slow="1"] .fallback {
+  opacity: 1;
+}
+
+.stage[data-intro="0"] .name,
+.stage[data-intro="0"] .role,
+.stage[data-intro="0"] .role::before,
+.stage[data-intro="0"] .links {
+  animation-play-state: paused;
+}
+
 /* ---------- Transição para o "Sobre" ---------- */
 
 /* Linhas de transformação. Nascem no lugar do feixe (do alto para baixo) e se
@@ -91,6 +114,46 @@
 
 .lineR {
   left: var(--line-r, 50%);
+}
+
+/* Título "Minhas tecnologias", centralizado no feixe e logo acima dos
+   mosaicos. --techs-op (0..1) e --techs-y (fração da altura) vêm do Hero. */
+.techs {
+  position: absolute;
+  z-index: 4;
+  left: var(--beam-x, 50%);
+  top: calc(var(--techs-y, 0.3) * 100%);
+  width: max-content;
+  max-width: min(38rem, 90vw);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.7rem;
+  text-align: center;
+  pointer-events: none;
+  opacity: var(--techs-op, 0);
+  /* distância do título até os cartões: o termo do meio do clamp */
+  transform: translate(-50%, calc(-100% - clamp(4.5rem, 14vh, 9rem) + (1 - var(--techs-op, 0)) * 16px));
+  filter: blur(calc((1 - var(--techs-op, 0)) * 6px));
+}
+
+.techsTitle {
+  margin: 0;
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-size: clamp(1.6rem, 2.8vw, 2.6rem);
+  line-height: 1.1;
+  letter-spacing: -0.01em;
+  color: var(--text);
+  text-shadow: 0 0 40px rgb(255 170 80 / 0.25), 0 2px 16px rgb(0 0 0 / 0.7);
+}
+
+/* tracinho dourado embaixo do título (o mesmo dos rótulos das seções) */
+.techsMark {
+  width: 4.5rem;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, var(--accent), transparent);
+  box-shadow: 0 0 10px rgb(var(--accent-rgb) / 0.6);
 }
 
 /* "Sobre" → projetos: a tela do monitor. Nasce acesa (âmbar) em cima do

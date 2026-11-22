@@ -5,7 +5,7 @@ import { cloudMotion, coverUv, fullscreenVertex, noise } from "../glsl";
 import { useSceneMaterial, type SceneUniforms } from "../sceneState";
 import { beamLevel } from "../dive";
 
-// Coluna de luz da cena original (public/hero/light-layer.png), SOMADA à cena
+// Coluna de luz da cena original (public/hero/light-layer.webp), SOMADA à cena
 // e animada sem trocar o desenho dela:
 //  - feixes de brilho descendo ao longo dos raios → a luz "cai" do céu;
 //  - raios cintilando devagar, cada um no seu ritmo;

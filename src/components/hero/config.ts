@@ -1,5 +1,5 @@
 // Ajustes da cena do hero. Todas as camadas usam o enquadramento do céu
-// (public/hero/background-base.png).
+// (public/hero/background-base.webp).
 
 type RGB = [number, number, number];
 export type SkyMood = "escuro" | "claro" | "maisClaro";
@@ -18,6 +18,9 @@ export const HERO_TEXT = {
     { label: "LinkedIn", href: "https://www.linkedin.com/in/dutragui21" },
     { label: "Currículo", href: "/curriculo.pdf" },
   ],
+  // Título que aparece sobre os cartões quando eles pousam nos dois lados,
+  // antes de virarem o "Sobre mim" (fases techsIn / techsOut em HERO_DIVE)
+  techsTitle: "Minhas tecnologias",
 };
 
 // Transição do hero para o "Sobre mim" (a lógica está em dive.ts).
@@ -27,7 +30,7 @@ export const HERO_TEXT = {
 // As fases usam o progresso da rolagem nesse trecho (0 = início, 1 = fim).
 export const HERO_DIVE = {
   enabled: true, // false = o hero rola normalmente e o "Sobre" vem depois
-  length: 280, // quanto se rola durante a transição, em % da altura da tela
+  length: 335, // quanto se rola durante a transição, em % da altura da tela
   // Abaixo disto (largura ou altura da tela, em px) a transição é desligada e o
   // "Sobre" vira uma seção comum, logo abaixo do hero (celular, telas baixas).
   minWidth: 861,
@@ -40,22 +43,31 @@ export const HERO_DIVE = {
   flightLength: 0.38, // duração do voo do topo até o mosaico, medida em "espiral"
   //                     (0.38 = o tempo de subir 38% da espiral)
   mosaicRow: 0.058, // altura máxima dos cartões no mosaico (fração da altura da tela)
-  leftShare: 0.42, // parte dos cartões que vai para a esquerda (sobre a foto); o resto vai para a direita (texto)
+  mosaicPerRow: 4, // cartões por linha em cada lado do mosaico (a última linha fica com o que sobrar)
+  // parte dos cartões que vai para a esquerda (sobre a foto); o resto vai para a
+  // direita (texto). 0.5 = metade para cada lado (com um número PAR de itens na
+  // espiral, os dois lados ficam com a mesma quantidade)
+  leftShare: 0.5,
   dissolveBand: 0.05, // largura da faixa onde os cartões se desfazem (fração da largura)
   sparks: 2600, // quantidade de faíscas
 
   // Fases [início, fim]
   textOut: [0, 0.1] as [number, number], // nome e cargo saindo
-  darkIn: [0.04, 0.5] as [number, number], // céu escurecendo
-  conveyor: [0.06, 0.56] as [number, number], // esteira: do 1º cartão subindo ao último pousando
-  beamOut: [0.42, 0.6] as [number, number], // feixe de luz apagando
-  lineIn: [0.46, 0.6] as [number, number], // linha nascendo no lugar do feixe
-  split: [0.6, 0.9] as [number, number], // linhas se separando (transformação)
+  darkIn: [0.04, 0.48] as [number, number], // céu escurecendo
+  conveyor: [0.06, 0.5] as [number, number], // esteira: do 1º cartão subindo ao último pousando
+  // título "Minhas tecnologias" sobre os cartões pousados: aparecendo / sumindo.
+  // Entre o fim de techsIn e o início de techsOut os cartões ficam parados
+  // nos dois lados, com o título, para dar tempo de ler.
+  techsIn: [0.42, 0.5] as [number, number],
+  techsOut: [0.6, 0.66] as [number, number],
+  beamOut: [0.46, 0.68] as [number, number], // feixe de luz apagando
+  lineIn: [0.6, 0.7] as [number, number], // linha nascendo no lugar do feixe
+  split: [0.7, 0.93] as [number, number], // linhas se separando (transformação)
   // Ritmo SÓ das linhas se separando: 1 = normal, 1.25 = 25% mais lentas
   // (ganham mais rolagem; as outras fases não mudam, a página fica mais longa)
-  splitSlowdown: 2.5,
-  lineOut: [0.88, 0.97] as [number, number], // linhas se apagando
-  blurIn: [0.86, 1] as [number, number], // cena desfocando
+  splitSlowdown: 2.7,
+  lineOut: [0.91, 0.97] as [number, number], // linhas se apagando
+  blurIn: [0.89, 1] as [number, number], // cena desfocando
 };
 
 // Transição do "Sobre" para os "Projetos" (depois da de cima, no mesmo trecho
@@ -68,8 +80,8 @@ export const HERO_MONITOR = {
   // da altura da tela) sem nenhuma animação, para dar para ler com calma.
   // Rolando para cima ou para baixo além disso, as animações continuam.
   // 0 = sem pausa. O botão "Sobre" do menu para no meio desta pausa.
-  aboutHold: 90,
-  length: 110, // quanto se rola neste trecho, em % da altura da tela
+  aboutHold: 35,
+  length: 180, // quanto se rola neste trecho, em % da altura da tela (maior = transição mais lenta)
   focus: [0.524, 0.826] as [number, number], // centro da tela do monitor (x, y na imagem do céu)
   screen: [0.0295, 0.04] as [number, number], // tamanho da tela do monitor (largura, altura na imagem)
   blur: 0.9, // desfoque da cena em volta enquanto a câmera chega na tela (em px da imagem; 0 = sem)
@@ -87,10 +99,10 @@ export const HERO_MONITOR = {
 };
 
 export const HERO_ASSETS = {
-  sky: "/hero/background-base.png",
+  sky: "/hero/background-base.webp",
   cloudMask: "/hero/cloud-mask.png",
   person: "/hero/person-layer.png",
-  light: "/hero/light-layer.png",
+  light: "/hero/light-layer.webp",
   componentsStatic: "/hero/components-static.png",
   componentsPanels: "/hero/components-panels.png",
   componentsShade: "/hero/components-shade.png",
@@ -158,7 +170,7 @@ export const HERO_CONFIG = {
     },
   },
   light: {
-    // Coluna de luz da cena original (public/hero/light-layer.png), animada.
+    // Coluna de luz da cena original (public/hero/light-layer.webp), animada.
     enabled: true, // false = desliga a luz (e a pessoa volta a ser silhueta)
 
     // ===== Controles gerais =====
@@ -249,8 +261,10 @@ export const HERO_CONFIG = {
     // Cartões de tecnologia (ícone + nome): qualquer chave de TECHS em techs.ts,
     //   ex.: "python", "react", "fastapi", "docker", "typescript", "github"...
     // Painéis da arte original (só o desenho): "html", "code", "phone", "diagram", "mini", "db"
+    // Use um número PAR de itens para os dois lados do mosaico ficarem iguais.
     items: [
       "python",
+      "pytorch",
       "fastapi",
       "typescript",
       "react",

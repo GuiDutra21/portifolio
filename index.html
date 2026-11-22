@@ -4,6 +4,11 @@
     <meta charset="UTF-8" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <!-- imagens da cena do hero: baixam junto com o JS, não depois dele
+         (crossorigin igual ao do TextureLoader, para não baixar duas vezes) -->
+    <link rel="preload" as="image" href="/hero/background-base.webp" crossorigin="anonymous" />
+    <link rel="preload" as="image" href="/hero/light-layer.webp" crossorigin="anonymous" />
+    <link rel="preload" as="image" href="/hero/spiral-atlas.png" crossorigin="anonymous" />
     <title>Guilherme Dutra · Portfólio</title>
   </head>
   <body>

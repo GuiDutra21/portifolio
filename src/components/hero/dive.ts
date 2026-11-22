@@ -39,14 +39,6 @@ export function isLeftCard(i: number) {
   return Math.floor((i + 1) * s) > Math.floor(i * s);
 }
 
-// Área do mosaico da esquerda: o miolo da foto (a foto some embaixo e na
-// borda esquerda, então os cartões ficam onde ela é mais forte).
-export function photoMosaicRect([x0, y0, x1, y1]: Rect): Rect {
-  const w = x1 - x0;
-  const h = y1 - y0;
-  return [x0 + w * 0.16, y0 + h * 0.1, x1 - w * 0.04, y1 - h * 0.3];
-}
-
 const clamp01 = (v: number) => Math.min(1, Math.max(0, v));
 const range = (p: number, [a, b]: [number, number]) => clamp01((p - a) / (b - a));
 export const easeInOut = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
@@ -110,6 +102,7 @@ export type DiveFrame = {
   lineR: number; // posição da linha da direita
   afterSplit: number; // 0..1 depois que as linhas pararam (faíscas terminando)
   sceneBlur: number; // px
+  techs: number; // 0..1 título "Minhas tecnologias" sobre os cartões pousados
   ready: boolean; // "Sobre" pronto: links clicáveis
 };
 
@@ -131,6 +124,7 @@ export function diveFrame(p: number, s = diveState): DiveFrame {
     lineR: s.beamX + (endR - s.beamX) * split,
     afterSplit: range(p, [d.split[1], 1]),
     sceneBlur: range(p, d.blurIn) * d.blur,
+    techs: easeInOut(range(p, d.techsIn)) * (1 - easeInOut(range(p, d.techsOut))),
     ready: p > 0.97,
   };
 }
@@ -155,41 +149,38 @@ export function flightOf(u: number, climb: number) {
 // bloco de texto. aspects = largura/altura de cada cartão.
 // Devolve o centro (x, y) e a altura de cada cartão, em frações da tela.
 // mirror = espelhado (linhas enchem da direita para a esquerda): para o
-// mosaico da esquerda, onde os cartões entram pela esquerda. Ele também fica
-// com as linhas centralizadas (com poucos cartões, justificar espalha demais).
-export function mosaicSlots(aspects: number[], rect: Rect, screenAspect: number, maxRow: number, mirror = false) {
+// mosaico da esquerda, onde os cartões entram pela esquerda. O layout é o
+// mesmo do da direita, só invertido na horizontal.
+export function mosaicSlots(
+  aspects: number[],
+  rect: Rect,
+  screenAspect: number,
+  maxRow: number,
+  mirror = false,
+  perRow = HERO_DIVE.mosaicPerRow,
+) {
   const [x0, y0, x1, y1] = rect;
   const w = x1 - x0;
   const h = y1 - y0;
   const toX = 1 / screenAspect; // altura (fração da tela) → largura (fração da tela)
 
-  const flow = (rowH: number) => {
-    const gapX = rowH * 0.28 * toX;
-    const rows: number[][] = [[]];
-    let x = 0;
-    aspects.forEach((a, i) => {
-      const cw = a * rowH * toX;
-      if (x > 0 && x + cw > w) {
-        rows.push([]);
-        x = 0;
-      }
-      rows[rows.length - 1].push(i);
-      x += cw + gapX;
-    });
-    return rows;
-  };
+  // linhas com perRow cartões cada (a última fica com o que sobrar)
+  const rows: number[][] = [];
+  aspects.forEach((_, i) => {
+    if (i % perRow === 0) rows.push([]);
+    rows[rows.length - 1].push(i);
+  });
+  const rowWidth = (row: number[], rowH: number) =>
+    row.reduce((acc, i) => acc + aspects[i] * rowH * toX, 0) + (row.length - 1) * rowH * 0.28 * toX;
 
   // maior altura de linha (até maxRow) em que tudo cabe no bloco
   let rowH = maxRow;
-  let rows = flow(rowH);
   const gapY = () => rowH * 0.42;
-  const widest = aspects.length ? Math.max(...aspects) : 0;
   while (
-    (rows.length * rowH + (rows.length - 1) * gapY() > h * 0.92 || widest * rowH * toX > w) &&
+    (rows.length * rowH + (rows.length - 1) * gapY() > h * 0.92 || rows.some((row) => rowWidth(row, rowH) > w)) &&
     rowH > 0.01
   ) {
     rowH *= 0.96;
-    rows = flow(rowH);
   }
 
   const slots: { x: number; y: number; h: number }[] = new Array(aspects.length);
@@ -201,9 +192,9 @@ export function mosaicSlots(aspects: number[], rect: Rect, screenAspect: number,
     const last = r === rows.length - 1 && row.length > 1;
     // justificado (a última linha fica alinhada à esquerda, como num texto)
     const natural = rowH * 0.28 * toX;
-    const gap = row.length > 1 ? (last || mirror ? natural : (w - used) / (row.length - 1)) : 0;
+    const gap = row.length > 1 ? (last ? natural : (w - used) / (row.length - 1)) : 0;
     const rowW = used + gap * (row.length - 1);
-    let x = row.length === 1 || mirror ? x0 + (w - rowW) / 2 : x0;
+    let x = row.length === 1 ? x0 + (w - rowW) / 2 : x0;
     row.forEach((i, k) => {
       const cx = x + widths[k] / 2;
       slots[i] = { x: mirror ? x0 + x1 - cx : cx, y, h: rowH };
