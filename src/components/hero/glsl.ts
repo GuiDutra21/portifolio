@@ -1,5 +1,7 @@
 // Trechos de GLSL compartilhados pelas camadas do hero.
 
+import { HERO_CONFIG } from "./config";
+
 // Quad de tela cheia: ignora a câmera e cobre o canvas inteiro.
 export const fullscreenVertex = /* glsl */ `
 varying vec2 vUv;
@@ -8,15 +10,23 @@ void main() {
   gl_Position = vec4(position.xy, 0.0, 1.0);
 }`;
 
-// Converte a coordenada da tela para a da imagem, como background-size: cover.
+// Converte a coordenada da tela para a da imagem, como background-size: cover
+// até a proporção maxZoomAspect (config.ts); em telas mais largas (21:9) a
+// cena não aproxima mais e as laterais que sobram mostram o reflexo da borda
+// da imagem (as cores continuam as de cada parte). Mesma conta de cover.ts.
 // Resultado com y para baixo (0 = topo da imagem).
 export const coverUv = /* glsl */ `
 vec2 coverUv(vec2 screenUv, vec2 res, vec2 imgSize) {
-  vec2 uv = vec2(screenUv.x, 1.0 - screenUv.y);
+  // a cena sobe sceneShift da altura da tela (config.ts)
+  vec2 uv = vec2(screenUv.x, 1.0 - screenUv.y + ${HERO_CONFIG.sceneShift.toFixed(5)});
   float rs = res.x / res.y;
   float ri = imgSize.x / imgSize.y;
-  vec2 scale = rs > ri ? vec2(1.0, ri / rs) : vec2(rs / ri, 1.0);
-  return (uv - 0.5) * scale + 0.5;
+  float h = max(1.0, min(rs, ${HERO_CONFIG.maxZoomAspect.toFixed(5)}) / ri);
+  vec2 scale = vec2(rs / (h * ri), 1.0 / h);
+  vec2 img = (uv - 0.5) * scale + 0.5;
+  // fora da imagem (laterais): espelha a borda
+  img.x = 1.0 - abs(1.0 - abs(img.x));
+  return img;
 }`;
 
 export const noise = /* glsl */ `

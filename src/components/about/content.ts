@@ -10,11 +10,13 @@ export const ABOUT = {
   photoAlt: "Foto de Guilherme Silva Dutra",
 
   // Frase de abertura (não precisa repetir o nome: ele já está no hero)
-  title: "Transformo modelos de IA em produtos que as pessoas usam.",
+  title: "Da engenharia de software à inteligência artificial",
 
   paragraphs: [
-    "Sou engenheiro de IA em Brasília e estudo Engenharia de Software na Universidade de Brasília (UnB). Hoje sou residente em Inteligência Artificial no Eldorado, onde construo agentes com RAG e text-to-SQL e faço fine-tuning de modelos de linguagem, sempre medindo cada versão com um framework de avaliação próprio, porque modelo bom é modelo que se prova em números.",
-    "Antes da IA, passei pelo produto de ponta a ponta: no estágio em desenvolvimento fullstack na GM Soluções, evoluí sistemas da ANTT usados em todo o Brasil com React, TypeScript e FastAPI, cuidando do deploy em Kubernetes. Além disso, durante um projeto desenvolvi em Flutter um aplicativo de crédito para uma instituição financeira, da engenharia de requisitos à acessibilidade.",
-    "No meu TCC, pesquiso IA explicável na classificação de lesões de pele, comparando CNNs e Vision Transformers e investigando em quais regiões da imagem cada modelo se apoia para decidir.",
+    "Sou residente em Inteligência Artificial no Eldorado e graduando em Engenharia de Software na UnB.",
+    "Na residência, desenvolvi um agente com RAG e text-to-SQL sobre agronegócio e legislação ambiental que chegou a 98% de acerto em valores numéricos, avaliado com LLM-as-judge. Também participei do Checa AI, um assistente de checagem de fatos que usa um BERTimbau com fine-tuning para detectar desinformação em português.",
+    "No TCC, comparo CNNs e Vision Transformers na classificação de lesões de pele, usando técnicas de explicabilidade como Grad-CAM para entender em que cada modelo se apoia.",
+    "Antes da IA, trabalhei como fullstack (React, TypeScript e FastAPI) em duas aplicações da ANTT usadas em todo o Brasil, com deploy no Kubernetes, e também já desenvolvi um app Flutter de empréstimos para uma instituição financeira.",
+    "Hoje busco oportunidades como Engenheiro de IA, com foco em agentes, RAG e LLMs em produção.",
   ],
 };

@@ -9,6 +9,7 @@ import {
 } from "motion/react";
 import type { Rect } from "../hero/dive";
 import { ABOUT } from "./content";
+import { ABOUT_CONFIG } from "./config";
 import { PhotoMaterialize } from "./PhotoMaterialize";
 import { useTextMaterialize } from "./useTextMaterialize";
 import styles from "./About.module.css";
@@ -67,10 +68,33 @@ export function About({ mode = "section", onMeasure, ready = false }: Props) {
   // (stage) o texto aparece em "pixels" atrás da linha da direita
   const text = useTextMaterialize<HTMLDivElement>(stage && !ready);
 
-  // (stage) mede onde a foto e o texto ficam, para o mosaico e as linhas
+  // (stage) o "Sobre" fica numa tela só (o palco do hero): se o texto não
+  // cabe na altura, a fonte diminui (--fit, até ABOUT_CONFIG.minTextScale)
+  // até caber. Depois mede onde a foto e o texto ficam, para o mosaico e as linhas
   useLayoutEffect(() => {
     if (!stage || !onMeasure) return;
+    const fit = () => {
+      const r = root.current;
+      const t = text.current;
+      if (!r || !t) return;
+      const cs = getComputedStyle(r);
+      const room = r.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom);
+      const fits = (s: number) => {
+        t.style.setProperty("--fit", s.toFixed(3));
+        return t.scrollHeight <= room;
+      };
+      if (fits(1)) return;
+      let lo = ABOUT_CONFIG.minTextScale;
+      let hi = 1;
+      for (let i = 0; i < 8; i++) {
+        const mid = (lo + hi) / 2;
+        if (fits(mid)) lo = mid;
+        else hi = mid;
+      }
+      fits(lo);
+    };
     const measure = () => {
+      fit();
       const r = root.current?.getBoundingClientRect();
       const m = media.current?.getBoundingClientRect();
       const t = text.current?.getBoundingClientRect();
@@ -84,8 +108,9 @@ export function About({ mode = "section", onMeasure, ready = false }: Props) {
       onMeasure(norm(m), norm(t));
     };
     measure();
+    // (só o palco e a foto: o texto muda de tamanho com o próprio ajuste)
     const ro = new ResizeObserver(measure);
-    [root, media, text].forEach((el) => el.current && ro.observe(el.current));
+    [root, media].forEach((el) => el.current && ro.observe(el.current));
     document.fonts?.ready.then(measure);
     return () => ro.disconnect();
   }, [stage, onMeasure, text]);
@@ -133,8 +158,13 @@ export function About({ mode = "section", onMeasure, ready = false }: Props) {
           {ABOUT.index} / {ABOUT.label}
         </motion.p>
 
-        <motion.h2 id="about-title" className={styles.title} variants={anim ? item : undefined}>
-          {ABOUT.title}
+        {/* sem título (title: ""): só o rótulo, para leitores de tela */}
+        <motion.h2
+          id="about-title"
+          className={ABOUT.title ? styles.title : "sr-only"}
+          variants={anim ? item : undefined}
+        >
+          {ABOUT.title || ABOUT.label}
         </motion.h2>
 
         {ABOUT.paragraphs.map((p) => (

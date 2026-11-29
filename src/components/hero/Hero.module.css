@@ -25,7 +25,6 @@
   transform-origin: 0 0;
 }
 
-.fallback,
 .canvas {
   position: absolute !important;
   inset: 0;
@@ -34,8 +33,41 @@
   display: block;
 }
 
+/* imagem estática: tamanho e posição vêm do Hero (mesmo encaixe da cena) */
 .fallback {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
   object-fit: cover;
+}
+
+/* telas mais largas que a imagem (21:9): as laterais (reflexo da borda)
+   escurecem aos poucos. --side-w (fração da largura) vem do Hero. */
+.sideFade {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  --edge: calc(var(--side-w, 0) * 100%);
+  background: linear-gradient(
+    to right,
+    rgb(11 14 23 / var(--side-fade, 0)),
+    transparent var(--edge),
+    transparent calc(100% - var(--edge)),
+    rgb(11 14 23 / var(--side-fade, 0))
+  );
+}
+
+/* degradê na base da cena: esconde a faixa sem imagem quando ela sobe */
+.bottomFade {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: calc(var(--bottom-fade, 0) * 100%);
+  background: linear-gradient(to bottom, transparent, var(--bg) 85%);
+  pointer-events: none;
 }
 
 /* ---------- Entrada (carregamento) ----------
@@ -57,7 +89,8 @@
 .stage[data-intro="0"] .name,
 .stage[data-intro="0"] .role,
 .stage[data-intro="0"] .role::before,
-.stage[data-intro="0"] .links {
+.stage[data-intro="0"] .links,
+.stage[data-intro="0"] .scrollHint {
   animation-play-state: paused;
 }
 
@@ -333,6 +366,85 @@
   transform: translate(2px, -2px);
 }
 
+/* ---------- "Role para explorar" + setinha, embaixo da pessoa ----------
+   Centralizado no feixe, logo abaixo dos pés da pessoa (top/left vêm do
+   Hero); texto e setinha lado a lado para caber no espaço que sobra. */
+.scrollHint {
+  position: absolute;
+  z-index: 4;
+  left: 50%;
+  bottom: 16px; /* até o Hero medir */
+  display: flex;
+  align-items: center;
+  gap: 0.8rem;
+  transform: translateX(-50%);
+  animation: hint-in 1s var(--ease) 1.5s both;
+}
+
+.scrollHintText {
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  letter-spacing: 0.28em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  color: var(--text);
+  text-shadow: 0 1px 10px rgb(0 0 0 / 0.8);
+  opacity: calc(0.85 * (1 - var(--text-out, 0)));
+}
+
+.scrollHintBtn {
+  display: grid;
+  place-items: center;
+  width: var(--hint-btn, 28px);
+  height: var(--hint-btn, 28px);
+  padding: 0;
+  border-radius: 50%;
+  border: 1px solid rgb(var(--accent-rgb) / 0.5);
+  background: rgb(8 10 18 / 0.45);
+  color: var(--accent);
+  cursor: pointer;
+  opacity: calc(1 - var(--text-out, 0));
+  transition: border-color 0.3s var(--ease), background 0.3s var(--ease);
+}
+
+.scrollHintBtn svg {
+  width: 60%;
+  height: 60%;
+  animation: nudge 2.2s ease-in-out 2.5s infinite;
+}
+
+.scrollHintBtn:hover,
+.scrollHintBtn:focus-visible {
+  border-color: var(--accent);
+  background: rgb(var(--accent-rgb) / 0.15);
+}
+
+/* já saiu na transição: não fica clicável invisível */
+.stage[data-text-out="1"] .scrollHint {
+  visibility: hidden;
+}
+
+@keyframes hint-in {
+  from {
+    opacity: 0;
+    transform: translate(-50%, 12px);
+  }
+  to {
+    opacity: 1;
+    transform: translate(-50%, 0);
+  }
+}
+
+@keyframes nudge {
+  0%,
+  100% {
+    transform: none;
+  }
+  50% {
+    transform: translateY(3px);
+  }
+}
+
 @keyframes rise {
   from {
     opacity: 0;
@@ -401,7 +513,9 @@
   .name,
   .role,
   .role::before,
-  .links {
+  .links,
+  .scrollHint,
+  .scrollHintBtn svg {
     animation: none;
   }
 }

@@ -21,6 +21,10 @@ export const HERO_TEXT = {
   // Título que aparece sobre os cartões quando eles pousam nos dois lados,
   // antes de virarem o "Sobre mim" (fases techsIn / techsOut em HERO_DIVE)
   techsTitle: "Minhas tecnologias",
+  // Frase com a setinha, embaixo da pessoa (clicar leva ao "Sobre")
+  scrollHint: "Role para explorar",
+  scrollHintGap: 10, // distância (px) entre os pés da pessoa e a frase
+  scrollHintButton: 28, // tamanho (px) do botão redondo da setinha
 };
 
 // Transição do hero para o "Sobre mim" (a lógica está em dive.ts).
@@ -95,6 +99,11 @@ export const HERO_MONITOR = {
   // câmera indo até a tela do monitor (a cena e a tela juntas, como uma coisa
   // só); no fim a tela ocupa tudo e vira a seção de projetos de verdade
   zoomIn: [0.1, 1] as [number, number],
+  // Rolando para baixo, quando a tela do monitor passa desta fração da
+  // largura da tela, a rolagem termina sozinha e os projetos já ficam
+  // interativos (1 = só no fim da rolagem, como antes)
+  interactiveAt: 0.7,
+  finishDuration: 0.55, // duração (s) dessa rolagem automática
   screenOn: [0.5, 0.6] as [number, number], // tela do monitor acendendo (já com os projetos em miniatura), com a câmera bem perto
 };
 
@@ -306,6 +315,23 @@ export const HERO_CONFIG = {
     follow: 2.2, // rapidez com que alcança o alvo
     idleAfterMs: 2500, // mouse parado por esse tempo → passeio automático
   },
+  // Sobe a cena inteira (céu, luz, pessoa, espiral), em fração da altura da
+  // tela, para abrir espaço embaixo da pessoa para o "Role para explorar".
+  // 0 = sem deslocamento, 0.035 = 3,5% da altura. Quanto maior, mais da
+  // parte de cima (a abertura da luz) sai da tela.
+  sceneShift: 0.035,
+  // Altura (fração da tela) do degradê escuro na base da cena, que esconde a
+  // faixa que fica sem imagem quando a cena sobe. 0 = sem degradê.
+  bottomFade: 0.12,
+  // Telas muito largas (ex.: 21:9): até esta proporção (largura / altura) a
+  // cena cresce para preencher a tela; acima dela fica do tamanho que está e
+  // as laterais que sobram mostram o reflexo da borda, escurecido.
+  // 1761 / 893 (≈ 1,97, a proporção da imagem) = nunca aproxima além do que
+  // a imagem tem. Um valor maior (ex.: 2.2) aproxima um pouco e deixa
+  // laterais menores; 99 = comportamento antigo (sempre aproxima).
+  maxZoomAspect: 1761 / 893,
+  // Quanto as laterais extras escurecem (0 = nada, 1 = até o fundo do site)
+  sideFade: 0.6,
   maxDpr: 2,
 };
 

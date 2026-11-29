@@ -19,6 +19,7 @@ import {
   type Texture,
 } from "three";
 import { HERO_CONFIG, HERO_DIVE } from "../config";
+import { coverSize } from "../cover";
 import { conveyorClimb, diveFrame, diveState, flightOf, isLeftCard, mosaicSlots, type Rect } from "../dive";
 import { noise } from "../glsl";
 import PANELS from "../panels.json";
@@ -306,14 +307,16 @@ export function SpiralLayer({ scene, panels, shade, imgSize, compAspect, renderO
     // Encaixe "cover": quanto mede a imagem do céu em unidades do mundo
     const vp = viewport.getCurrentViewport(camera, [0, 0, 0]);
     const screenAspect = size.width / size.height;
-    const imgAspect = imgSize.x / imgSize.y;
-    const imgH = screenAspect > imgAspect ? vp.width / imgAspect : vp.height;
-    const imgW = imgH * imgAspect;
+    // (até maxZoomAspect; telas mais largas não aproximam: cover.ts)
+    const cover = coverSize(screenAspect, imgSize.x / imgSize.y);
+    const imgH = cover.h * vp.height;
+    const imgW = cover.w * vp.height;
 
     const [cx, cy] = comp.center;
     outer.current.position.set(
       (cx - 0.5) * imgW + pointer.x * c.parallax * imgW,
-      -(cy - 0.5) * imgH - pointer.y * c.parallax * imgH + Math.sin(t * 0.55) * comp.float * imgH * motion,
+      // (a cena sobe sceneShift da altura da tela)
+      -(cy - 0.5) * imgH + HERO_CONFIG.sceneShift * vp.height - pointer.y * c.parallax * imgH + Math.sin(t * 0.55) * comp.float * imgH * motion,
       0,
     );
     outer.current.scale.setScalar(comp.height * imgH);

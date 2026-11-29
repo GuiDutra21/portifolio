@@ -43,6 +43,8 @@ const clamp01 = (v: number) => Math.min(1, Math.max(0, v));
 const range = (p: number, [a, b]: [number, number]) => clamp01((p - a) / (b - a));
 export const easeInOut = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
 const easeOut = (t: number) => 1 - Math.pow(1 - t, 3);
+// acelera no começo e chega ao fim com velocidade constante (sem cauda lenta)
+const easeInLinearOut = (t: number) => t * t * (2 - t);
 
 // O trecho das linhas (split) pode ter um ritmo próprio (splitSlowdown): ele
 // ganha mais rolagem que as outras fases. Para isso, a rolagem "real" (0..1
@@ -221,7 +223,10 @@ export function monitorFrame(m: number): MonitorFrame {
     aboutOut: easeOut(range(m, d.aboutOut)),
     sceneIn: easeInOut(range(m, d.sceneIn)),
     lightOn: easeInOut(range(m, d.lightOn)),
-    approach: easeInOut(range(m, d.zoomIn)),
+    // começa suave, mas termina SEM desacelerar: com o easeInOut a tela já
+    // cobria tudo uns 20% antes do fim e sobrava rolagem "morta" até a seção
+    // de projetos assumir (e aceitar cliques/arraste)
+    approach: easeInLinearOut(range(m, d.zoomIn)),
     screenOn: easeInOut(range(m, d.screenOn)),
   };
 }

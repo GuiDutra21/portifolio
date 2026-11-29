@@ -466,14 +466,24 @@
   color: var(--text-dim);
 }
 
-.panelLinks {
-  margin-top: 1.6rem;
-}
-
+/* na coluna das tecnologias: um botão por linha, ocupando a largura da coluna */
 .panelLinks {
   display: flex;
-  flex-wrap: wrap;
-  gap: 0.9rem;
+  flex-direction: column;
+  gap: 0.7rem;
+  margin-top: 1.4rem;
+}
+
+.panelLinks a {
+  justify-content: center;
+}
+
+/* celular: os botões lado a lado, abaixo das tecnologias */
+@media (max-width: 760px) {
+  .panelLinks {
+    flex-direction: row;
+    flex-wrap: wrap;
+  }
 }
 
 .primary,

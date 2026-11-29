@@ -1,24 +1,28 @@
 import { Suspense, useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from "react";
 import { Canvas } from "@react-three/fiber";
-import { useInView, useMotionValueEvent, useScroll } from "motion/react";
+import { useInView, useMotionValueEvent, useReducedMotion, useScroll } from "motion/react";
 import { About } from "../about/About";
 import { Projects } from "../projects/Projects";
+import { isAutoScrolling, scrollToSection } from "../nav/scrollTo";
 import { HERO_ASSETS, HERO_CONFIG, HERO_MONITOR, HERO_TEXT } from "./config";
 import { diveFrame, diveScrollLength, diveState, monitorFrame, scrollToPhases, type Rect } from "./dive";
 import { HeroScene } from "./HeroScene";
+import { coverSize } from "./cover";
 import { Sparks } from "./Sparks";
 import styles from "./Hero.module.css";
 
-// Proporção da imagem do céu (public/hero/background-base.webp)
-const SKY_ASPECT = 1761 / 893;
+// Base da pessoa na imagem do céu (fração da altura; public/hero/person-layer.png)
+const PERSON_BOTTOM = 837 / 893;
 
 // Onde um ponto da imagem do céu cai na tela (frações), com o enquadramento
 // "cover" das camadas (mesma conta do coverUv em glsl.ts).
 function imageToScreen(fx: number, fy: number) {
   const rs = window.innerWidth / window.innerHeight;
-  const sx = rs > SKY_ASPECT ? 1 : rs / SKY_ASPECT;
-  const sy = rs > SKY_ASPECT ? SKY_ASPECT / rs : 1;
-  return { x: (fx - 0.5) / sx + 0.5, y: (fy - 0.5) / sy + 0.5 };
+  const c = coverSize(rs);
+  const sx = rs / c.w; // largura da tela / largura da imagem
+  const sy = 1 / c.h; // altura da tela / altura da imagem
+  // (a cena sobe HERO_CONFIG.sceneShift da altura da tela)
+  return { x: (fx - 0.5) / sx + 0.5, y: (fy - 0.5) / sy + 0.5 - HERO_CONFIG.sceneShift };
 }
 
 type Props = {
@@ -33,6 +37,7 @@ export function Hero({ dive }: Props) {
   const screenEl = useRef<HTMLDivElement>(null);
   const previewEl = useRef<HTMLDivElement>(null);
   const monitor = useRef({ x: 0, y: 0, w: 1, h: 1 }); // tela do monitor, em px
+  const lastCover = useRef(0); // quanto da largura a tela do monitor cobria no frame anterior
   const [ready, setReady] = useState(false);
 
   // Entrada: a página começa no fundo escuro e a cena 3D aparece com um fade
@@ -151,6 +156,22 @@ export function Hero({ dive }: Props) {
       root.dataset.projectsReady = done ? "1" : "0";
       // (o desfoque do "Sobre" some enquanto a cena volta)
       placeCamera(mf, done, f.sceneBlur * (1 - mf.sceneIn));
+      // tela do monitor já cobrindo boa parte da tela (rolando para baixo):
+      // termina a rolagem sozinho, para os projetos ficarem interativos logo
+      const W = window.innerWidth;
+      const mon = monitor.current;
+      const cover = (mon.w * Math.pow(W / mon.w, mf.approach)) / W;
+      const at = HERO_MONITOR.interactiveAt;
+      // (não interfere se já há uma rolagem automática, ex.: botão do menu)
+      if (!done && at < 1 && lastCover.current < at && cover >= at && mf.approach > 0 && !isAutoScrolling()) {
+        // começa já em movimento (a pessoa estava rolando) e freia no fim
+        scrollToSection("projetos", true, false, {
+          duration: HERO_MONITOR.finishDuration,
+          interruptible: false,
+          ease: [0.25, 0.6, 0.35, 1],
+        });
+      }
+      lastCover.current = cover;
       setReady(f.ready && m < 0.02);
     },
     [dive, placeCamera],
@@ -176,8 +197,9 @@ export function Hero({ dive }: Props) {
       // tamanho da imagem do céu na tela ("cover") → tamanho da tela do monitor
       const W = window.innerWidth;
       const H = window.innerHeight;
-      const imgW = Math.max(W, H * SKY_ASPECT);
-      const imgH = imgW / SKY_ASPECT;
+      const c = coverSize(W / H);
+      const imgW = c.w * H;
+      const imgH = c.h * H;
       monitor.current = {
         x: mon.x * W,
         y: mon.y * H,
@@ -206,6 +228,39 @@ export function Hero({ dive }: Props) {
 
   // A cena WebGL só renderiza enquanto o hero aparece na tela
   const inView = useInView(track);
+  const reducedMotion = useReducedMotion();
+
+  // "Role para explorar": logo abaixo dos pés da pessoa (que muda de lugar
+  // conforme o formato da tela), sem passar da borda de baixo
+  const hint = useRef<HTMLDivElement>(null);
+  const fallback = useRef<HTMLImageElement>(null);
+  useLayoutEffect(() => {
+    const place = () => {
+      const el = hint.current;
+      if (!el) return;
+      const H = window.innerHeight;
+      const feet = imageToScreen(0.5, PERSON_BOTTOM).y * H;
+      const top = Math.min(feet + HERO_TEXT.scrollHintGap, H - el.offsetHeight - 12);
+      el.style.top = `${top.toFixed(1)}px`;
+      el.style.bottom = "auto";
+      el.style.left = `${(imageToScreen(HERO_CONFIG.light.source[0], 0).x * 100).toFixed(2)}%`;
+      // imagem estática (carregamento / sem WebGL): mesmo encaixe da cena
+      const img = fallback.current;
+      if (img) {
+        const W = window.innerWidth;
+        const c = coverSize(W / H);
+        img.style.width = `${(c.w * H).toFixed(1)}px`;
+        img.style.height = `${(c.h * H).toFixed(1)}px`;
+        img.style.left = `${((W - c.w * H) / 2).toFixed(1)}px`;
+        img.style.top = `${((H - c.h * H) / 2 - HERO_CONFIG.sceneShift * H).toFixed(1)}px`;
+        // largura de cada lateral fora da imagem (fração da tela), para o degradê
+        track.current?.style.setProperty("--side-w", Math.max(0, (W - c.w * H) / 2 / W).toFixed(4));
+      }
+    };
+    place();
+    window.addEventListener("resize", place);
+    return () => window.removeEventListener("resize", place);
+  }, []);
 
   return (
     <section
@@ -213,7 +268,15 @@ export function Hero({ dive }: Props) {
       id="inicio"
       className={`${styles.track} ${dive ? "" : styles.still}`}
       aria-label="Início"
-      style={{ "--dive": `${diveScrollLength().toFixed(2)}svh` } as CSSProperties}
+      style={
+        {
+          "--dive": `${diveScrollLength().toFixed(2)}svh`,
+          "--scene-shift": HERO_CONFIG.sceneShift,
+          "--bottom-fade": HERO_CONFIG.bottomFade,
+          "--side-fade": HERO_CONFIG.sideFade,
+          "--hint-btn": `${HERO_TEXT.scrollHintButton}px`,
+        } as CSSProperties
+      }
     >
       <div
         ref={stage}
@@ -224,7 +287,7 @@ export function Hero({ dive }: Props) {
       >
         <div ref={scene} className={styles.scene}>
           {/* Imagem estática: aparece enquanto a cena carrega ou sem WebGL */}
-          <img className={styles.fallback} src={HERO_ASSETS.sky} alt="" />
+          <img ref={fallback} className={styles.fallback} src={HERO_ASSETS.sky} alt="" />
           <Canvas
             className={styles.canvas}
             flat
@@ -239,6 +302,10 @@ export function Hero({ dive }: Props) {
               <HeroScene onReady={onSceneReady} />
             </Suspense>
           </Canvas>
+          {/* base da cena: esconde a faixa sem imagem quando a cena sobe */}
+          <div className={styles.bottomFade} aria-hidden="true" />
+          {/* telas mais largas que a imagem (21:9): escurece as laterais */}
+          <div className={styles.sideFade} aria-hidden="true" />
         </div>
 
         {dive && (
@@ -284,6 +351,21 @@ export function Hero({ dive }: Props) {
               ))}
             </ul>
           </div>
+        </div>
+
+        {/* embaixo da pessoa: convite para rolar; a setinha leva ao "Sobre" */}
+        <div ref={hint} className={styles.scrollHint}>
+          <span className={styles.scrollHintText}>{HERO_TEXT.scrollHint}</span>
+          <button
+            type="button"
+            className={styles.scrollHintBtn}
+            aria-label="Ir para o Sobre"
+            onClick={() => scrollToSection("sobre", dive, !!reducedMotion)}
+          >
+            <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
+              <path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
+            </svg>
+          </button>
         </div>
       </div>
     </section>

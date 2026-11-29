@@ -100,21 +100,15 @@ export function ProjectModal({ project, from, getFrom, onClose }: Props) {
               {project.title}
             </h3>
           </div>
-          <aside className={styles.panelTechs} aria-label="Tecnologias">
+          <aside className={styles.panelTechs} aria-label="Tecnologias e links">
             <p className={styles.panelTechsLabel}>Tecnologias</p>
             <div className={styles.chips}>
               {project.tags.map((t) => (
                 <TechChip key={t} tech={t} />
               ))}
             </div>
-          </aside>
-          <div className={styles.panelMain}>
-          {project.description.map((p) => (
-            <p key={p} className={styles.panelText}>
-              {p}
-            </p>
-          ))}
-          <div className={styles.panelLinks}>
+            {/* links logo abaixo das tecnologias: acessíveis assim que o painel abre */}
+            <div className={styles.panelLinks}>
             {project.links.live && (
               <a className={styles.primary} href={project.links.live} target="_blank" rel="noreferrer">
                 Acessar projeto <span aria-hidden="true">↗</span>
@@ -125,7 +119,14 @@ export function ProjectModal({ project, from, getFrom, onClose }: Props) {
                 Ver código <span aria-hidden="true">↗</span>
               </a>
             )}
-          </div>
+            </div>
+          </aside>
+          <div className={styles.panelMain}>
+            {project.description.map((p) => (
+              <p key={p} className={styles.panelText}>
+                {p}
+              </p>
+            ))}
           </div>
         </div>
         <button ref={closeBtn} type="button" className={styles.close} onClick={close} aria-label="Fechar">
